@@ -149,8 +149,8 @@ void WaveTableSynthAudioProcessorEditor::resized()
         controls.removeFromTop (24);
 
         const auto count = flute::sections[section].controlCount;
-        const int columns = count == flute::maxControls ? 5 : 2;
-        const int columnGap = columns == 5 ? 2 : 12;
+        const int columns = count == flute::maxControls ? 3 : 2;
+        constexpr int columnGap = 12;
         const auto knobWidth = (controls.getWidth() - (columns - 1) * columnGap) / columns;
         constexpr int knobHeight = dialHeight + 2 + valueHeight;
 
@@ -158,8 +158,11 @@ void WaveTableSynthAudioProcessorEditor::resized()
         {
             const auto column = static_cast<int> (index % columns);
             const auto line = static_cast<int> (index / columns);
+            const auto rowCount = std::min (columns, static_cast<int> (count) - line * columns);
+            const auto rowWidth = rowCount * knobWidth + (rowCount - 1) * columnGap;
+            const auto rowStart = controls.getX() + (controls.getWidth() - rowWidth) / 2;
             const auto slot = juce::Rectangle<int> (
-                controls.getX() + column * (knobWidth + columnGap),
+                rowStart + column * (knobWidth + columnGap),
                 controls.getY() + line * (knobHeight + 16), knobWidth, knobHeight);
             auto& knob = knobs[section][index];
             knob.slider.setBounds (slot);
