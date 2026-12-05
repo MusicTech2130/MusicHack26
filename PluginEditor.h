@@ -41,6 +41,7 @@ private:
     void updatePreset (size_t section);
 
     ControlStyle controlStyle;
+    juce::Image fluteImage;
     std::array<std::array<Knob, flute::maxControls>, std::size (flute::sections)> knobs;
     std::array<juce::ComboBox, std::size (flute::sections)> presetSelectors;
     std::array<juce::Rectangle<int>, std::size (flute::sections)> panels;

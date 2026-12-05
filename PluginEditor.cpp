@@ -1,5 +1,5 @@
 #include "PluginEditor.h"
-#include "MusicHack26Fonts.h"
+#include "MusicHack26Assets.h"
 
 #include <algorithm>
 
@@ -9,6 +9,7 @@ const juce::Colour border { 0xffd5d5d5 };
 const juce::Colour panelFill { 0xffffffff };
 const juce::Colour ink { 0xff222222 };
 const juce::Colour muted { 0xff707070 };
+constexpr int stageHeight = 240;
 constexpr int dialHeight = 48;
 constexpr int valueHeight = 17;
 constexpr int focusPadding = 4;
@@ -26,12 +27,12 @@ enum FontWeight { regular, medium, semibold };
 juce::Font controlFont (float cssSize, FontWeight weight = regular)
 {
     static const std::array inter {
-        juce::Typeface::createSystemTypefaceFor (MusicHack26Fonts::Inter_18ptRegular_ttf,
-                                                 MusicHack26Fonts::Inter_18ptRegular_ttfSize),
-        juce::Typeface::createSystemTypefaceFor (MusicHack26Fonts::Inter_18ptMedium_ttf,
-                                                 MusicHack26Fonts::Inter_18ptMedium_ttfSize),
-        juce::Typeface::createSystemTypefaceFor (MusicHack26Fonts::Inter_18ptSemiBold_ttf,
-                                                 MusicHack26Fonts::Inter_18ptSemiBold_ttfSize)
+        juce::Typeface::createSystemTypefaceFor (MusicHack26Assets::Inter_18ptRegular_ttf,
+                                                 MusicHack26Assets::Inter_18ptRegular_ttfSize),
+        juce::Typeface::createSystemTypefaceFor (MusicHack26Assets::Inter_18ptMedium_ttf,
+                                                 MusicHack26Assets::Inter_18ptMedium_ttfSize),
+        juce::Typeface::createSystemTypefaceFor (MusicHack26Assets::Inter_18ptSemiBold_ttf,
+                                                 MusicHack26Assets::Inter_18ptSemiBold_ttfSize)
     };
     jassert (inter[weight] != nullptr);
     return juce::Font { juce::FontOptions (inter[weight]).withPointHeight (cssSize) };
@@ -40,7 +41,9 @@ juce::Font controlFont (float cssSize, FontWeight weight = regular)
 
 WaveTableSynthAudioProcessorEditor::WaveTableSynthAudioProcessorEditor (
     WaveTableSynthAudioProcessor& processor)
-    : AudioProcessorEditor (&processor)
+    : AudioProcessorEditor (&processor),
+      fluteImage (juce::ImageCache::getFromMemory (MusicHack26Assets::flute_jpg,
+                                                  MusicHack26Assets::flute_jpgSize))
 {
     for (size_t section = 0; section < knobs.size(); ++section)
     {
@@ -115,7 +118,7 @@ WaveTableSynthAudioProcessorEditor::WaveTableSynthAudioProcessorEditor (
         updatePreset (section);
     }
 
-    setSize (960, 276);
+    setSize (960, stageHeight + 276);
 }
 
 void WaveTableSynthAudioProcessorEditor::updatePreset (size_t section)
@@ -139,7 +142,10 @@ void WaveTableSynthAudioProcessorEditor::updatePreset (size_t section)
 void WaveTableSynthAudioProcessorEditor::paint (juce::Graphics& graphics)
 {
     graphics.fillAll (panelFill);
+    const auto stage = getLocalBounds().reduced (1).removeFromTop (stageHeight);
+    graphics.drawImage (fluteImage, stage.toFloat(), juce::RectanglePlacement::centred);
     graphics.setColour (border);
+    graphics.drawHorizontalLine (stage.getBottom(), 1.0f, static_cast<float> (getWidth() - 1));
     graphics.drawRect (getLocalBounds());
 
     for (size_t section = 0; section < panels.size(); ++section)
@@ -148,7 +154,8 @@ void WaveTableSynthAudioProcessorEditor::paint (juce::Graphics& graphics)
         if (section > 0)
         {
             graphics.setColour (border);
-            graphics.drawVerticalLine (panel.getX(), 1.0f, static_cast<float> (getHeight() - 1));
+            graphics.drawVerticalLine (panel.getX(), static_cast<float> (panel.getY()),
+                                       static_cast<float> (panel.getBottom()));
         }
         graphics.setFont (controlFont (14.0f, semibold));
         graphics.setColour (ink);
@@ -159,7 +166,7 @@ void WaveTableSynthAudioProcessorEditor::paint (juce::Graphics& graphics)
 
 void WaveTableSynthAudioProcessorEditor::resized()
 {
-    auto row = getLocalBounds().reduced (1);
+    auto row = getLocalBounds().reduced (1).withTrimmedTop (stageHeight);
     for (size_t section = 0; section < panels.size(); ++section)
     {
         auto panel = row.removeFromLeft (row.getWidth() / static_cast<int> (panels.size() - section));
