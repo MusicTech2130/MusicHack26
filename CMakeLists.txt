@@ -23,7 +23,10 @@ juce_add_plugin(MusicHack26
 juce_add_binary_data(MusicHack26Fonts
     HEADER_NAME MusicHack26Fonts.h
     NAMESPACE MusicHack26Fonts
-    SOURCES assets/fonts/Inter_18pt-Regular.ttf
+    SOURCES
+        assets/fonts/Inter_18pt-Regular.ttf
+        assets/fonts/Inter_18pt-Medium.ttf
+        assets/fonts/Inter_18pt-SemiBold.ttf
 )
 
 set_source_files_properties(assets/fonts/Inter-OFL.txt PROPERTIES MACOSX_PACKAGE_LOCATION Resources)

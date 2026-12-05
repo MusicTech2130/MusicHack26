@@ -21,12 +21,20 @@ int customPresetId (const flute::Section& section)
     return static_cast<int> (section.presets.size()) + 1;
 }
 
-juce::Font controlFont (float size)
+enum FontWeight { regular, medium, semibold };
+
+juce::Font controlFont (float cssSize, FontWeight weight = regular)
 {
-    static const auto inter = juce::Typeface::createSystemTypefaceFor (
-        MusicHack26Fonts::Inter_18ptRegular_ttf, MusicHack26Fonts::Inter_18ptRegular_ttfSize);
-    jassert (inter != nullptr);
-    return juce::Font { juce::FontOptions (inter).withHeight (size) };
+    static const std::array inter {
+        juce::Typeface::createSystemTypefaceFor (MusicHack26Fonts::Inter_18ptRegular_ttf,
+                                                 MusicHack26Fonts::Inter_18ptRegular_ttfSize),
+        juce::Typeface::createSystemTypefaceFor (MusicHack26Fonts::Inter_18ptMedium_ttf,
+                                                 MusicHack26Fonts::Inter_18ptMedium_ttfSize),
+        juce::Typeface::createSystemTypefaceFor (MusicHack26Fonts::Inter_18ptSemiBold_ttf,
+                                                 MusicHack26Fonts::Inter_18ptSemiBold_ttfSize)
+    };
+    jassert (inter[weight] != nullptr);
+    return juce::Font { juce::FontOptions (inter[weight]).withPointHeight (cssSize) };
 }
 }
 
@@ -43,7 +51,7 @@ WaveTableSynthAudioProcessorEditor::WaveTableSynthAudioProcessorEditor (
             const auto& definition = group.controls[index];
             knob.label.setText (definition.label, juce::dontSendNotification);
             const bool isSpace = group.controlCount == flute::maxControls;
-            const auto labelFont = controlFont (isSpace ? 11.0f : 12.0f);
+            const auto labelFont = controlFont (isSpace ? 11.0f : 12.0f, medium);
             knob.label.setJustificationType (juce::Justification::centredLeft);
             knob.label.setFont (labelFont);
             knob.label.setBorderSize ({});
@@ -142,7 +150,7 @@ void WaveTableSynthAudioProcessorEditor::paint (juce::Graphics& graphics)
             graphics.setColour (border);
             graphics.drawVerticalLine (panel.getX(), 1.0f, static_cast<float> (getHeight() - 1));
         }
-        graphics.setFont (controlFont (14.0f));
+        graphics.setFont (controlFont (14.0f, semibold));
         graphics.setColour (ink);
         graphics.drawText (flute::sections[section].name,
                            panel.reduced (20, 20).withHeight (20), juce::Justification::centredLeft);
