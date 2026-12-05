@@ -11,8 +11,15 @@ public:
     void resized() override;
 
 private:
-    class KnobStyle : public juce::LookAndFeel_V4
+    class ControlStyle : public juce::LookAndFeel_V4
     {
+    public:
+        juce::Slider::SliderLayout getSliderLayout (juce::Slider&) override;
+        juce::Label* createSliderTextBox (juce::Slider&) override;
+        juce::Font getComboBoxFont (juce::ComboBox&) override;
+        void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+        void drawComboBox (juce::Graphics&, int, int, bool, int, int, int, int,
+                           juce::ComboBox&) override;
         void drawRotarySlider (juce::Graphics&, int, int, int, int,
                                float, float, float, juce::Slider&) override;
     };
@@ -26,7 +33,7 @@ private:
 
     void updatePreset (size_t section);
 
-    KnobStyle knobStyle;
+    ControlStyle controlStyle;
     std::array<std::array<Knob, flute::maxControls>, std::size (flute::sections)> knobs;
     std::array<juce::ComboBox, std::size (flute::sections)> presetSelectors;
     std::array<juce::Rectangle<int>, std::size (flute::sections)> panels;
