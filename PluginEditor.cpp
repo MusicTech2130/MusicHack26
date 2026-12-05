@@ -11,6 +11,15 @@ const juce::Colour ink { 0xff222222 };
 const juce::Colour muted { 0xff707070 };
 constexpr int dialHeight = 48;
 constexpr int valueHeight = 17;
+constexpr int focusPadding = 4;
+constexpr int menuRowHeight = 24;
+const juce::Colour menuSurface { 0xfff7f7f7 };
+const juce::Colour menuHighlight { 0xff9bc7fa };
+
+int customPresetId (const flute::Section& section)
+{
+    return static_cast<int> (section.presets.size()) + 1;
+}
 
 juce::Font controlFont (float size)
 {
@@ -73,15 +82,15 @@ WaveTableSynthAudioProcessorEditor::WaveTableSynthAudioProcessorEditor (
         selector.setColour (juce::ComboBox::outlineColourId, border);
         for (size_t preset = 0; preset < group.presets.size(); ++preset)
             selector.addItem (group.presets[preset].name, static_cast<int> (preset + 1));
-        selector.setTextWhenNothingSelected ("Custom");
+        selector.addItem ("Custom", customPresetId (group));
         addAndMakeVisible (selector);
         selector.onChange = [this, section, &processor]
         {
             const auto id = presetSelectors[section].getSelectedId();
-            if (id == 0)
+            const auto& definition = flute::sections[section];
+            if (id == 0 || id == customPresetId (definition))
                 return;
 
-            const auto& definition = flute::sections[section];
             const auto& values = definition.presets[static_cast<size_t> (id - 1)].values;
             for (size_t index = 0; index < definition.controlCount; ++index)
             {
@@ -104,7 +113,7 @@ WaveTableSynthAudioProcessorEditor::WaveTableSynthAudioProcessorEditor (
 void WaveTableSynthAudioProcessorEditor::updatePreset (size_t section)
 {
     const auto& group = flute::sections[section];
-    int selected = 0;
+    int selected = customPresetId (group);
     for (size_t preset = 0; preset < group.presets.size(); ++preset)
     {
         const auto& values = group.presets[preset].values;
@@ -149,7 +158,7 @@ void WaveTableSynthAudioProcessorEditor::resized()
         panels[section] = panel;
 
         auto controls = panel.reduced (20, 0).withTrimmedTop (48);
-        presetSelectors[section].setBounds (controls.removeFromTop (32));
+        presetSelectors[section].setBounds (controls.removeFromTop (32).expanded (focusPadding));
         controls.removeFromTop (24);
 
         const auto count = flute::sections[section].controlCount;
@@ -209,10 +218,55 @@ juce::Font WaveTableSynthAudioProcessorEditor::ControlStyle::getPopupMenuFont()
     return controlFont (12.0f);
 }
 
+juce::PopupMenu::Options WaveTableSynthAudioProcessorEditor::ControlStyle::getOptionsForComboBoxPopupMenu (
+    juce::ComboBox& box, juce::Label&)
+{
+    const auto target = box.getScreenBounds().reduced (focusPadding);
+    return juce::PopupMenu::Options().withTargetComponent (&box)
+                                   .withTargetScreenArea (target)
+                                   .withMinimumWidth (target.getWidth())
+                                   .withMaximumNumColumns (1)
+                                   .withStandardItemHeight (menuRowHeight)
+                                   .withPreferredPopupDirection (juce::PopupMenu::Options::PopupDirection::downwards);
+}
+
+int WaveTableSynthAudioProcessorEditor::ControlStyle::getPopupMenuBorderSize()
+{
+    return 1;
+}
+
+void WaveTableSynthAudioProcessorEditor::ControlStyle::drawPopupMenuBackground (
+    juce::Graphics& graphics, int width, int height)
+{
+    graphics.fillAll (menuSurface);
+    graphics.setColour (ink);
+    graphics.drawRect (0, 0, width, height);
+}
+
+void WaveTableSynthAudioProcessorEditor::ControlStyle::drawPopupMenuItem (
+    juce::Graphics& graphics, const juce::Rectangle<int>& area, bool isSeparator, bool isActive,
+    bool isHighlighted, bool, bool, const juce::String& text, const juce::String&,
+    const juce::Drawable*, const juce::Colour*)
+{
+    if (isSeparator)
+        return;
+
+    if (isHighlighted && isActive)
+    {
+        graphics.setColour (menuHighlight);
+        graphics.fillRect (area);
+    }
+
+    graphics.setColour (isActive ? ink : muted);
+    graphics.setFont (getPopupMenuFont());
+    graphics.drawText (text, area.withTrimmedLeft (12).withTrimmedRight (12),
+                       juce::Justification::centredLeft);
+}
+
 void WaveTableSynthAudioProcessorEditor::ControlStyle::positionComboBoxText (
     juce::ComboBox& box, juce::Label& label)
 {
-    label.setBounds (box.getLocalBounds().withTrimmedLeft (12).withTrimmedRight (32));
+    label.setBounds (box.getLocalBounds().reduced (focusPadding).withTrimmedLeft (12).withTrimmedRight (32));
     label.setBorderSize ({});
     label.setFont (getComboBoxFont (box));
 }
@@ -220,20 +274,27 @@ void WaveTableSynthAudioProcessorEditor::ControlStyle::positionComboBoxText (
 void WaveTableSynthAudioProcessorEditor::ControlStyle::drawComboBox (
     juce::Graphics& graphics, int width, int height, bool down, int, int, int, int, juce::ComboBox& box)
 {
-    const juce::Rectangle<float> bounds (0.5f, 0.5f, width - 1.0f, height - 1.0f);
-    const auto active = down || box.isMouseOver (true) || box.hasKeyboardFocus (true);
-    graphics.setColour (active ? juce::Colour (0xfffafafa) : panelFill);
+    const auto outer = juce::Rectangle<float> (0.0f, 0.0f, width, height);
+    const auto bounds = outer.reduced (focusPadding + 0.5f);
+    const auto opened = down || box.isPopupActive();
+    const auto focused = opened || box.hasKeyboardFocus (true);
+    graphics.setColour (opened || box.isMouseOver (true) ? menuSurface : panelFill);
     graphics.fillRoundedRectangle (bounds, 4.0f);
-    graphics.setColour (active ? muted : border);
+    graphics.setColour (focused ? muted : border);
     graphics.drawRoundedRectangle (bounds, 4.0f, 1.0f);
+    if (focused)
+    {
+        graphics.setColour (ink);
+        graphics.drawRoundedRectangle (outer.reduced (1.0f), 7.0f, 2.0f);
+    }
 
-    const auto x = width - 18.0f;
+    const auto x = bounds.getRight() - 18.0f;
     const auto y = height * 0.5f;
     juce::Path arrow;
     arrow.startNewSubPath (x - 3.5f, y - 1.75f);
     arrow.lineTo (x, y + 1.75f);
     arrow.lineTo (x + 3.5f, y - 1.75f);
-    graphics.setColour (muted);
+    graphics.setColour (opened ? juce::Colour (0xffb5b5b5) : muted);
     graphics.strokePath (arrow, juce::PathStrokeType (1.4f, juce::PathStrokeType::curved,
                                                       juce::PathStrokeType::rounded));
 }

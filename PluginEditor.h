@@ -18,6 +18,12 @@ private:
         juce::Label* createSliderTextBox (juce::Slider&) override;
         juce::Font getComboBoxFont (juce::ComboBox&) override;
         juce::Font getPopupMenuFont() override;
+        juce::PopupMenu::Options getOptionsForComboBoxPopupMenu (juce::ComboBox&, juce::Label&) override;
+        int getPopupMenuBorderSize() override;
+        void drawPopupMenuBackground (juce::Graphics&, int, int) override;
+        void drawPopupMenuItem (juce::Graphics&, const juce::Rectangle<int>&, bool, bool, bool,
+                                bool, bool, const juce::String&, const juce::String&,
+                                const juce::Drawable*, const juce::Colour*) override;
         void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
         void drawComboBox (juce::Graphics&, int, int, bool, int, int, int, int,
                            juce::ComboBox&) override;
