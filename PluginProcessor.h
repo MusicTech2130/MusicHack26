@@ -13,12 +13,12 @@
 //==============================================================================
 /**
 */
-class WaveTableSynthAudioProcessor  : public juce::AudioProcessor
+class Hackathon_NoWTAudioProcessor  : public juce::AudioProcessor
 {
 public:
     //==============================================================================
-    WaveTableSynthAudioProcessor();
-    ~WaveTableSynthAudioProcessor() override;
+    Hackathon_NoWTAudioProcessor();
+    ~Hackathon_NoWTAudioProcessor() override;
 
     //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
@@ -52,8 +52,18 @@ public:
     //==============================================================================
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
+    
+    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    juce::AudioProcessorValueTreeState parameters;
+    float NoiseGain = 0.0f;
 
 private:
     //==============================================================================
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaveTableSynthAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Hackathon_NoWTAudioProcessor)
+    juce::AudioSampleBuffer delayBuffer;
+    juce::Reverb reverb;
+    juce::Reverb::Parameters spaceParams;
+    juce::dsp::Phaser<float> phaser;
+    int delayBufferLength;
+    int delayReadPosistion = 0; int delayWritePosistion = 0;
 };
