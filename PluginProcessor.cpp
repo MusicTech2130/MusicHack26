@@ -8,6 +8,26 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "FluteParameters.h"
+
+namespace
+{
+juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    for (const auto& section : flute::sections)
+        for (size_t index = 0; index < section.controlCount; ++index)
+        {
+            const auto& control = section.controls[index];
+            layout.add (std::make_unique<juce::AudioParameterFloat> (
+                juce::ParameterID { control.id, 1 },
+                juce::String (section.name) + " " + control.label,
+                juce::NormalisableRange<float> { 0.0f, 100.0f, 1.0f },
+                static_cast<float> (section.presets.front().values[index])));
+        }
+    return layout;
+}
+}
 
 //==============================================================================
 WaveTableSynthAudioProcessor::WaveTableSynthAudioProcessor()
@@ -19,8 +39,11 @@ WaveTableSynthAudioProcessor::WaveTableSynthAudioProcessor()
                       #endif
                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                      #endif
-                       )
+                       ),
+#else
+     :
 #endif
+       parameters (*this, nullptr, "FluteParameters", createParameterLayout())
 {
 }
 
@@ -172,15 +195,15 @@ juce::AudioProcessorEditor* WaveTableSynthAudioProcessor::createEditor()
 //==============================================================================
 void WaveTableSynthAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    // You should use this method to store your parameters in the memory block.
-    // You could do that either as raw data, or use the XML or ValueTree classes
-    // as intermediaries to make it easy to save and load complex data.
+    if (auto xml = parameters.copyState().createXml())
+        copyXmlToBinary (*xml, destData);
 }
 
 void WaveTableSynthAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    // You should use this method to restore your parameters from this memory block,
-    // whose contents will have been created by the getStateInformation() call.
+    if (auto xml = getXmlFromBinary (data, sizeInBytes))
+        if (xml->hasTagName (parameters.state.getType()))
+            parameters.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
 //==============================================================================
