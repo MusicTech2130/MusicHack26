@@ -20,8 +20,17 @@ juce_add_plugin(MusicHack26
     NEEDS_MIDI_INPUT TRUE
 )
 
+juce_add_binary_data(MusicHack26Fonts
+    HEADER_NAME MusicHack26Fonts.h
+    NAMESPACE MusicHack26Fonts
+    SOURCES assets/fonts/Inter_18pt-Regular.ttf
+)
+
+set_source_files_properties(assets/fonts/Inter-OFL.txt PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+target_sources(MusicHack26_Standalone PRIVATE assets/fonts/Inter-OFL.txt)
+
 juce_generate_juce_header(MusicHack26)
 target_sources(MusicHack26 PRIVATE PluginEditor.cpp PluginProcessor.cpp)
 target_compile_features(MusicHack26 PRIVATE cxx_std_17)
 target_compile_definitions(MusicHack26 PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
-target_link_libraries(MusicHack26 PRIVATE juce::juce_audio_utils)
+target_link_libraries(MusicHack26 PRIVATE juce::juce_audio_utils MusicHack26Fonts)

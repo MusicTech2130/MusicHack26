@@ -17,6 +17,7 @@ private:
         juce::Slider::SliderLayout getSliderLayout (juce::Slider&) override;
         juce::Label* createSliderTextBox (juce::Slider&) override;
         juce::Font getComboBoxFont (juce::ComboBox&) override;
+        juce::Font getPopupMenuFont() override;
         void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
         void drawComboBox (juce::Graphics&, int, int, bool, int, int, int, int,
                            juce::ComboBox&) override;

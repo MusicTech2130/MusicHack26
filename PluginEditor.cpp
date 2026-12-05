@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "MusicHack26Fonts.h"
 
 #include <algorithm>
 
@@ -11,9 +12,12 @@ const juce::Colour muted { 0xff707070 };
 constexpr int dialHeight = 48;
 constexpr int valueHeight = 17;
 
-juce::Font controlFont (float size, const char* style = "Regular")
+juce::Font controlFont (float size)
 {
-    return juce::Font { juce::FontOptions (juce::Font::getDefaultSansSerifFontName(), style, size) };
+    static const auto inter = juce::Typeface::createSystemTypefaceFor (
+        MusicHack26Fonts::Inter_18ptRegular_ttf, MusicHack26Fonts::Inter_18ptRegular_ttfSize);
+    jassert (inter != nullptr);
+    return juce::Font { juce::FontOptions (inter).withHeight (size) };
 }
 }
 
@@ -30,7 +34,7 @@ WaveTableSynthAudioProcessorEditor::WaveTableSynthAudioProcessorEditor (
             const auto& definition = group.controls[index];
             knob.label.setText (definition.label, juce::dontSendNotification);
             const bool isSpace = group.controlCount == flute::maxControls;
-            const auto labelFont = controlFont (isSpace ? 11.0f : 12.0f, "Medium");
+            const auto labelFont = controlFont (isSpace ? 11.0f : 12.0f);
             knob.label.setJustificationType (juce::Justification::centredLeft);
             knob.label.setFont (labelFont);
             knob.label.setBorderSize ({});
@@ -129,7 +133,7 @@ void WaveTableSynthAudioProcessorEditor::paint (juce::Graphics& graphics)
             graphics.setColour (border);
             graphics.drawVerticalLine (panel.getX(), 1.0f, static_cast<float> (getHeight() - 1));
         }
-        graphics.setFont (controlFont (14.0f, "Semibold"));
+        graphics.setFont (controlFont (14.0f));
         graphics.setColour (ink);
         graphics.drawText (flute::sections[section].name,
                            panel.reduced (20, 20).withHeight (20), juce::Justification::centredLeft);
@@ -196,6 +200,11 @@ juce::Label* WaveTableSynthAudioProcessorEditor::ControlStyle::createSliderTextB
 }
 
 juce::Font WaveTableSynthAudioProcessorEditor::ControlStyle::getComboBoxFont (juce::ComboBox&)
+{
+    return controlFont (12.0f);
+}
+
+juce::Font WaveTableSynthAudioProcessorEditor::ControlStyle::getPopupMenuFont()
 {
     return controlFont (12.0f);
 }
